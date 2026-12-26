@@ -40,7 +40,7 @@ public class GmsProxy extends BinderInvocationStub {
             }
         } catch (Exception e) {
             Slog.e(TAG, "Failed to get IGmsServiceBroker interface", e);
-                throw e.getCause() != null ? e.getCause() : e;
+            return null;
         }
     }
 
