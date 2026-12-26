@@ -24,8 +24,14 @@ public class ProxyPendingActivity extends Activity {
         if (pendingActivityRecord.mTarget == null)
             return;
         pendingActivityRecord.mTarget.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        pendingActivityRecord.mTarget.setExtrasClassLoader(BlackBoxCore.getApplication().getClassLoader());
-        startActivity(pendingActivityRecord.mTarget);
+        // The process may have just been restarted, with no app loaded in it yet.
+        android.app.Application app = BlackBoxCore.getApplication();
+        pendingActivityRecord.mTarget.setExtrasClassLoader(app != null ? app.getClassLoader() : getClassLoader());
+        try {
+            startActivity(pendingActivityRecord.mTarget);
+        } catch (Exception e) {
+            Slog.e(TAG, "cannot open " + pendingActivityRecord.mTarget, e);
+        }
     }
 
     public static class P0 extends ProxyPendingActivity {

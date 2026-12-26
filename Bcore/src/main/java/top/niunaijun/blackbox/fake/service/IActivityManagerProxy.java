@@ -800,6 +800,32 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         }
     }
 
+    // These need PACKAGE_USAGE_STATS, which no ordinary app holds. Apps in here
+    // only ask about each other, so answer for the one that is on screen.
+    @ProxyMethod("getUidProcessState")
+    public static class getUidProcessState extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return 2; // ActivityManager.PROCESS_STATE_TOP
+        }
+    }
+
+    @ProxyMethod("getPackageProcessState")
+    public static class getPackageProcessState extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return 2;
+        }
+    }
+
+    @ProxyMethod("isUidActive")
+    public static class isUidActive extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return true;
+        }
+    }
+
     @ProxyMethod("checkPermissionForDevice")
     public static class checkPermissionForDevice extends MethodHook {
         @Override

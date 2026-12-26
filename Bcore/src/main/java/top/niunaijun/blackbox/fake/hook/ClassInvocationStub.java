@@ -47,7 +47,13 @@ public abstract class ClassInvocationStub implements InvocationHandler, IInjectH
         if (mBase == null) {
             return;
         }
-        mProxyInvocation = Proxy.newProxyInstance(mBase.getClass().getClassLoader(), MethodParameterUtils.getAllInterface(mBase.getClass()), this);
+        mProxyInvocation = Proxy.newProxyInstance(mBase.getClass().getClassLoader(), MethodParameterUtils.getAllInterface(mBase.getClass()),
+                new java.lang.reflect.InvocationHandler() {
+                    @Override
+                    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+                        return SafeResult.of(method, ClassInvocationStub.this.invoke(proxy, method, args));
+                    }
+                });
         if (!onlyProxy) {
             inject(mBase, mProxyInvocation);
         }

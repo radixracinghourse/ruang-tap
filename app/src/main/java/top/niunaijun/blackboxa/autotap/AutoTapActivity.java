@@ -31,6 +31,9 @@ public class AutoTapActivity extends Activity {
     private Switch enabled, record;
     private EditText target, words, interval, delay, cooldown;
     private TextView access;
+    private static final java.util.regex.Pattern NOISE = java.util.regex.Pattern.compile(
+            "Finsky|PlayCommon|DeviceDoctorHandler|ashmem|setHiddenApiExemptions"
+                    + "|\\bat (bvrm|bvxq|scq|java\\.lang\\.Thread|java\\.util\\.concurrent|android\\.os\\.(Looper|Handler)|com\\.android\\.internal\\.os)");
     private static final java.util.regex.Pattern INTERESTING = java.util.regex.Pattern.compile(
             "GmsCore|GooglePlay|GoogleApi|AutoTap|Firebase|FirebaseMessaging|FIS|FCM|c2dm|Location|maxride|ILocationManagerProxy",
             java.util.regex.Pattern.CASE_INSENSITIVE);
@@ -132,6 +135,7 @@ public class AutoTapActivity extends Activity {
                 java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream(), "UTF-8"));
                 String line;
                 while ((line = r.readLine()) != null) {
+                    if (NOISE.matcher(line).find()) continue;
                     if (line.contains(" E/") || line.contains(" F/") || INTERESTING.matcher(line).find()) {
                         lines.add(line.length() > 300 ? line.substring(0, 300) : line);
                         if (lines.size() > 400) lines.removeFirst();

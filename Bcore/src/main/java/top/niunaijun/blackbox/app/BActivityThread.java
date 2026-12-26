@@ -878,8 +878,9 @@ public class BActivityThread extends IBActivityThread.Stub {
         try {
             for (ProviderInfo providerInfo : providers) {
                 try {
-                    if (processName.equals(providerInfo.processName) ||
-                            providerInfo.processName.equals(context.getPackageName()) || providerInfo.multiprocess) {
+                    // As on a normal phone: a provider only runs in its own process.
+                    String own = providerInfo.processName != null ? providerInfo.processName : context.getPackageName();
+                    if (processName.equals(own) || providerInfo.multiprocess) {
                         installProvider(BlackBoxCore.mainThread(), context, providerInfo, null);
                     }
                 } catch (SecurityException se) {
@@ -1007,11 +1008,13 @@ public class BActivityThread extends IBActivityThread.Stub {
                         Slog.w(TAG, "Skipping anti-detect ContentProvider: " + providerInfo.name);
                         continue;
                     }
-                    if (processName.equals(providerInfo.processName) ||
-                            providerInfo.processName.equals(context.getPackageName()) || providerInfo.multiprocess) {
+                    // As on a normal phone: a provider only runs in its own process.
+                    String own = providerInfo.processName != null ? providerInfo.processName : context.getPackageName();
+                    if (processName.equals(own) || providerInfo.multiprocess) {
                         installProvider(BlackBoxCore.mainThread(), context, providerInfo, null);
                     }
-                } catch (Throwable ignored) {
+                } catch (Throwable t) {
+                    Slog.e(TAG, "provider failed: " + providerInfo.name, t);
                 }
             }
         } finally {

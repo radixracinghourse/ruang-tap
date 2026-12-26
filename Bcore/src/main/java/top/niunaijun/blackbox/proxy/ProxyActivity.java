@@ -31,7 +31,8 @@ public class ProxyActivity extends Activity {
 
         ProxyActivityRecord record = ProxyActivityRecord.create(getIntent());
         if (record.mTarget != null) {
-            record.mTarget.setExtrasClassLoader(BlackBoxCore.getApplication().getClassLoader());
+            android.app.Application app = BlackBoxCore.getApplication();
+            record.mTarget.setExtrasClassLoader(app != null ? app.getClassLoader() : getClassLoader());
             startActivity(record.mTarget);
             return;
         }
