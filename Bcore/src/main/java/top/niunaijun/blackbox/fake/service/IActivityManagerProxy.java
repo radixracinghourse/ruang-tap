@@ -124,7 +124,7 @@ public class IActivityManagerProxy extends ClassInvocationStub {
             }
         } catch (Exception e) {
             Slog.e(TAG, "ActivityManager invoke: Unexpected error in " + method.getName(), e);
-            return super.invoke(proxy, method, args);
+            throw e; // calling it a second time could send or start something twice
         }
     }
 
@@ -587,6 +587,13 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                 Object o = args[i];
                 if (o instanceof String[]) {
                     args[i] = null;
+                }
+            }
+            // The user is the last int. "All users" (-1) is reserved for system apps.
+            for (int i = args.length - 1; i > intentIndex; i--) {
+                if (args[i] instanceof Integer) {
+                    args[i] = BlackBoxCore.getHostUserId();
+                    break;
                 }
             }
             return method.invoke(who, args);
