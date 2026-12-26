@@ -40,18 +40,12 @@ public class GmsProxy extends BinderInvocationStub {
             }
         } catch (Exception e) {
             Slog.e(TAG, "Failed to get IGmsServiceBroker interface", e);
-            return null;
+                throw e.getCause() != null ? e.getCause() : e;
         }
     }
 
     @Override
     protected void inject(Object baseInvocation, Object proxyInvocation) {
-        // "gms" bukan system service di Android biasa, jadi lookup-nya null.
-        // Stub dengan base null akan gagal di setiap transaksi, jadi tidak dipasang.
-        if (BRServiceManager.get().getService("gms") == null) {
-            Slog.e(TAG, "\"gms\" tidak ada sebagai system service; stub GMS tidak dipasang");
-            return;
-        }
         replaceSystemService("gms");
     }
 
@@ -78,8 +72,7 @@ public class GmsProxy extends BinderInvocationStub {
                 return method.invoke(who, args);
             } catch (Exception e) {
                 Slog.e(TAG, "GmsProxy: Error in getService", e);
-                
-                return null;
+                throw e.getCause() != null ? e.getCause() : e;
             }
         }
     }
@@ -93,8 +86,7 @@ public class GmsProxy extends BinderInvocationStub {
                 return method.invoke(who, args);
             } catch (Exception e) {
                 Slog.e(TAG, "GmsProxy: Error in getServiceBroker", e);
-                
-                return null;
+                throw e.getCause() != null ? e.getCause() : e;
             }
         }
     }
@@ -108,9 +100,8 @@ public class GmsProxy extends BinderInvocationStub {
                 Slog.d(TAG, "GmsProxy: Handling authenticate call");
                 return method.invoke(who, args);
             } catch (Exception e) {
-                Slog.w(TAG, "GmsProxy: Authentication error, returning success", e);
-                
-                return createMockAuthResult();
+                Slog.e(TAG, "GmsProxy: Authentication failed", e);
+                throw e.getCause() != null ? e.getCause() : e;
             }
         }
     }
@@ -124,8 +115,8 @@ public class GmsProxy extends BinderInvocationStub {
                 Slog.d(TAG, "GmsProxy: Handling getAccount call");
                 return method.invoke(who, args);
             } catch (Exception e) {
-                Slog.w(TAG, "GmsProxy: GetAccount error, returning null", e);
-                return null;
+                Slog.e(TAG, "GmsProxy: GetAccount failed", e);
+                throw e.getCause() != null ? e.getCause() : e;
             }
         }
     }
@@ -139,8 +130,8 @@ public class GmsProxy extends BinderInvocationStub {
                 Slog.d(TAG, "GmsProxy: Handling getToken call");
                 return method.invoke(who, args);
             } catch (Exception e) {
-                Slog.w(TAG, "GmsProxy: GetToken error, returning mock token", e);
-                return "mock_gms_token_" + System.currentTimeMillis();
+                Slog.e(TAG, "GmsProxy: GetToken failed", e);
+                throw e.getCause() != null ? e.getCause() : e;
             }
         }
     }
@@ -154,8 +145,8 @@ public class GmsProxy extends BinderInvocationStub {
                 Slog.d(TAG, "GmsProxy: Handling invalidateToken call");
                 return method.invoke(who, args);
             } catch (Exception e) {
-                Slog.w(TAG, "GmsProxy: InvalidateToken error, ignoring", e);
-                return null;
+                Slog.e(TAG, "GmsProxy: InvalidateToken failed", e);
+                throw e.getCause() != null ? e.getCause() : e;
             }
         }
     }
@@ -169,21 +160,11 @@ public class GmsProxy extends BinderInvocationStub {
                 Slog.d(TAG, "GmsProxy: Handling clearToken call");
                 return method.invoke(who, args);
             } catch (Exception e) {
-                Slog.w(TAG, "GmsProxy: ClearToken error, ignoring", e);
-                return null;
+                Slog.e(TAG, "GmsProxy: ClearToken failed", e);
+                throw e.getCause() != null ? e.getCause() : e;
             }
         }
     }
 
     
-    private static Object createMockAuthResult() {
-        try {
-            
-            Class<?> bundleClass = Class.forName("android.os.Bundle");
-            return bundleClass.newInstance();
-        } catch (Exception e) {
-            Slog.w(TAG, "Failed to create mock auth result", e);
-            return null;
-        }
-    }
 }
