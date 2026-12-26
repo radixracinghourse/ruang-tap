@@ -102,9 +102,4 @@ public final class TraceBinder implements IBinder {
     public boolean unlinkToDeath(DeathRecipient recipient, int flags) {
         return mBase.unlinkToDeath(recipient, flags);
     }
-
-    @Override
-    public IBinder getExtension() throws RemoteException {
-        return mBase.getExtension();
-    }
 }
