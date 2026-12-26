@@ -835,26 +835,8 @@ public class BActivityThread extends IBActivityThread.Stub {
         }
     }
 
-    /**
-     * Check if a ContentProvider is a known anti-virtual-environment detector.
-     * These providers detect sandboxed environments and force-kill the app.
-     */
     private static boolean isAntiDetectProvider(String className) {
-        String lower = className.toLowerCase();
-        // Meituan Hades anti-cheat
-        return lower.contains("hades")
-                || lower.contains("ztuni")
-                // Douyin/TikTok security
-                || lower.contains("securityguard")
-                || lower.contains("avdetector")
-                // Common detection patterns
-                || lower.contains("virtualdetect")
-                || lower.contains("sandboxdetect")
-                || lower.contains("emulatordetect")
-                || lower.contains("fridadetect")
-                || lower.contains("hookdetect")
-                || lower.contains("xposeddetect")
-                || lower.contains("magiskdetect");
+        return false; // every provider of the app is loaded, none is skipped
     }
     
     

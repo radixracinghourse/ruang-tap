@@ -6,7 +6,7 @@ Perubahan dari aslinya:
 
 - Tambah modul `app/.../autotap` (hanya aktif di paket yang dipilih)
 - Hapus pengiriman log ke server pihak ketiga
-- Hapus pemalsuan identitas HP, menu GPS palsu, sembunyikan root, dan permintaan VPN otomatis
+- Hapus kode anti-deteksi bawaan mesin, pemalsuan identitas HP, menu GPS palsu, sembunyikan root, dan permintaan VPN otomatis
 - Ganti workflow: GitHub Actions membuat APK lalu menaruhnya di Releases
 
 ---

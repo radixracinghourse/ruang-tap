@@ -800,7 +800,15 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         }
     }
 
-    
+    @ProxyMethod("checkPermissionForDevice")
+    public static class checkPermissionForDevice extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            MethodParameterUtils.replaceFirstUid(args);
+            return method.invoke(who, args);
+        }
+    }
+
     private static boolean isAudioPermission(String permission) {
         if (permission == null) return false;
         return permission.equals(Manifest.permission.RECORD_AUDIO)

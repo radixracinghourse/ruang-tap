@@ -51,18 +51,17 @@ public class ILocationManagerProxy extends BinderInvocationStub {
         MethodParameterUtils.replaceFirstAppPkg(args);
         
         
-        String packageName = BActivityThread.getAppPackageName();
-        if (packageName != null && packageName.equals("com.google.android.gms")) {
-            
-            if (method.getName().equals("getLastLocation") || 
-                method.getName().equals("getLastKnownLocation") ||
-                method.getName().equals("requestLocationUpdates")) {
-                Log.w(TAG, "Blocking location request from Google Play Services to prevent crash");
-                return null;
+        try {
+            return super.invoke(proxy, method, args);
+        } catch (Throwable t) {
+            Throwable cause = t instanceof java.lang.reflect.InvocationTargetException && t.getCause() != null ? t.getCause() : t;
+            if (cause instanceof SecurityException && "com.google.android.gms".equals(BActivityThread.getAppPackageName())) {
+                Log.w(TAG, "Play services: " + method.getName() + " refused: " + cause.getMessage());
+                Class<?> r = method.getReturnType();
+                return r == boolean.class ? (Object) false : r == int.class ? (Object) 0 : null;
             }
+            throw cause;
         }
-        
-        return super.invoke(proxy, method, args);
     }
 
     @ProxyMethod("registerGnssStatusCallback")

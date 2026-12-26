@@ -1,11 +1,18 @@
 package top.niunaijun.blackboxa.autotap;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.text.InputType;
 import android.view.View;
 import android.widget.Button;
@@ -23,6 +30,14 @@ public class AutoTapActivity extends Activity {
     private LinearLayout box;
     private Switch enabled, record;
     private EditText target, words, interval, delay, cooldown;
+    private TextView access;
+    private static final java.util.regex.Pattern INTERESTING = java.util.regex.Pattern.compile(
+            "GmsCore|GooglePlay|GoogleApi|AutoTap|Firebase|FirebaseMessaging|FIS|FCM|c2dm|Location|maxride|ILocationManagerProxy",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    private static final String[] NEEDED = {
+            Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION,
+            Manifest.permission.CAMERA, Manifest.permission.READ_PHONE_STATE, Manifest.permission.CALL_PHONE};
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -36,6 +51,21 @@ public class AutoTapActivity extends Activity {
         scroll.setFillViewport(true);
         scroll.addView(box);
         setContentView(scroll);
+
+        access = new TextView(this);
+        box.addView(access);
+        button("1. Beri izin dasar", new View.OnClickListener() { @Override public void onClick(View v) {
+            if (Build.VERSION.SDK_INT >= 23) requestPermissions(NEEDED, 1);
+        } });
+        button("2. Buka izin aplikasi (Lokasi > Sepanjang waktu)", new View.OnClickListener() { @Override public void onClick(View v) {
+            open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        } });
+        button("3. Tampil di atas aplikasi lain", new View.OnClickListener() { @Override public void onClick(View v) {
+            if (Build.VERSION.SDK_INT >= 23) open(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+        } });
+        button("4. Matikan batasan baterai", new View.OnClickListener() { @Override public void onClick(View v) {
+            if (Build.VERSION.SDK_INT >= 23) open(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+        } });
 
         enabled = toggle("Auto tap aktif", c.enabled);
         words = field("Teks tombol, satu per baris. Harus sama persis; awali dengan * kalau cukup mengandung teks itu.", c.words,
@@ -56,6 +86,42 @@ public class AutoTapActivity extends Activity {
         button("Salin log error", new View.OnClickListener() { @Override public void onClick(View v) { copyLog(); } });
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        showAccess();
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        showAccess();
+    }
+
+    private void open(Intent i) {
+        try { startActivity(i); } catch (Exception e) { toast("Tidak bisa membuka setelan ini"); }
+    }
+
+    private boolean has(String permission) {
+        return checkPermission(permission, android.os.Process.myPid(), android.os.Process.myUid()) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void showAccess() {
+        StringBuilder b = new StringBuilder("Izin Ruang Tap (dipakai juga oleh aplikasi di dalamnya)\n");
+        line(b, "Lokasi akurat", has(Manifest.permission.ACCESS_FINE_LOCATION));
+        line(b, "Lokasi sepanjang waktu", Build.VERSION.SDK_INT < 29 || has("android.permission.ACCESS_BACKGROUND_LOCATION"));
+        line(b, "Kamera", has(Manifest.permission.CAMERA));
+        line(b, "Telepon", has(Manifest.permission.READ_PHONE_STATE));
+        line(b, "Notifikasi", Build.VERSION.SDK_INT < 24
+                || ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).areNotificationsEnabled());
+        line(b, "Tampil di atas aplikasi lain", Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this));
+        line(b, "Bebas batasan baterai", Build.VERSION.SDK_INT < 23
+                || ((PowerManager) getSystemService(POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName()));
+        access.setText(b.toString());
+    }
+
+    private static void line(StringBuilder b, String name, boolean ok) {
+        b.append(ok ? "\u2705 " : "\u274C ").append(name).append('\n');
+    }
+
     private void copyLog() {
         toast("Mengambil log...");
         new Thread(new Runnable() { @Override public void run() {
@@ -66,10 +132,9 @@ public class AutoTapActivity extends Activity {
                 java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream(), "UTF-8"));
                 String line;
                 while ((line = r.readLine()) != null) {
-                    if (line.contains(" E/") || line.contains(" F/") || line.contains("GmsCore")
-                            || line.contains("GooglePlayServices") || line.contains("AutoTap")) {
+                    if (line.contains(" E/") || line.contains(" F/") || INTERESTING.matcher(line).find()) {
                         lines.add(line.length() > 300 ? line.substring(0, 300) : line);
-                        if (lines.size() > 250) lines.removeFirst();
+                        if (lines.size() > 400) lines.removeFirst();
                     }
                 }
                 r.close();
