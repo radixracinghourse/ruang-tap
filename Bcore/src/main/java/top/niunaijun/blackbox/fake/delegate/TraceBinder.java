@@ -78,13 +78,6 @@ public final class TraceBinder implements IBinder {
     }
 
     @Override
-    public void shellCommand(FileDescriptor in, FileDescriptor out, FileDescriptor err,
-                             String[] args, android.os.ShellCallback callback,
-                             android.os.ResultReceiver resultReceiver) throws RemoteException {
-        mBase.shellCommand(in, out, err, args, callback, resultReceiver);
-    }
-
-    @Override
     public boolean transact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
         long start = SystemClock.elapsedRealtime();
         Log.i(TAG, mLabel + " mulai transact code=" + code + " flags=" + flags);
