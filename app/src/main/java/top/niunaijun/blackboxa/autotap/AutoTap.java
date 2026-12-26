@@ -251,12 +251,37 @@ public final class AutoTap {
     // ---- Tapping ---------------------------------------------------------
 
     private void tap(final Hit hit) {
+        logFieldsAtTap(hit.root, hit.text);
         boolean done = false;
         try { done = hit.clickable != null && hit.clickable.performClick(); }
         catch (Throwable t) { Log.w(TAG, "performClick failed", t); }
         if (!done) touch(hit);
         Log.i(TAG, "tapped: " + hit.text);
         try { Toast.makeText(app, "Auto tap: " + hit.text, Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) { }
+    }
+
+    /** Panjang isi setiap kolom tepat saat tombol ditekan. Tidak di-dedup, supaya tidak tertinggal. */
+    private void logFieldsAtTap(View root, String label) {
+        if (!config.record) return;
+        StringBuilder sb = new StringBuilder("[saat tap] \"").append(label).append("\"");
+        int[] count = {0};
+        collectFields(root, sb, count, 0);
+        if (count[0] == 0) sb.append(" | tidak ada kolom isian terlihat");
+        Log.i(TAG, sb.toString());
+    }
+
+    private static void collectFields(View v, StringBuilder sb, int[] count, int depth) {
+        if (v == null || depth > 60 || count[0] > 40 || v.getVisibility() != View.VISIBLE) return;
+        if (v instanceof android.widget.EditText) {
+            CharSequence t = ((android.widget.EditText) v).getText();
+            sb.append(" | isian ").append(count[0] + 1).append(": ")
+                    .append(t == null || t.length() == 0 ? "KOSONG" : "terisi " + t.length() + " huruf");
+            count[0]++;
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectFields(g.getChildAt(i), sb, count, depth + 1);
+        }
     }
 
     private void touch(final Hit hit) {

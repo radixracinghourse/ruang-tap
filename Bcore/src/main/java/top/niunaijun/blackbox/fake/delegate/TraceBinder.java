@@ -25,12 +25,13 @@ public final class TraceBinder implements IBinder {
         this.mLabel = label;
     }
 
-    /** Membungkus hanya untuk service Play Store / Play Integrity. Service lain dikembalikan apa adanya. */
+    /** Membungkus service Play Store, Play Integrity, dan Google Play services. Service lain dikembalikan apa adanya. */
     public static IBinder wrapIfNeeded(android.content.ComponentName name, IBinder service) {
         if (service == null || name == null) return service;
         String pkg = name.getPackageName();
         String cls = name.getClassName();
         boolean target = "com.android.vending".equals(pkg)
+                || "com.google.android.gms".equals(pkg)
                 || (cls != null && cls.toLowerCase().contains("integrity"));
         if (!target) return service;
         String label = pkg + "/" + cls;
