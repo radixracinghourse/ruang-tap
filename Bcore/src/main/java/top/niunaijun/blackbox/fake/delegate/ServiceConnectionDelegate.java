@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.os.IBinder;
 import android.os.RemoteException;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -14,7 +15,8 @@ import top.niunaijun.blackbox.utils.compat.BuildCompat;
 
 
 public class ServiceConnectionDelegate extends IServiceConnection.Stub {
-    private static final Map<IBinder, ServiceConnectionDelegate> sServiceConnectDelegate = new HashMap<>();
+    private static final Map<IBinder, ServiceConnectionDelegate> sServiceConnectDelegate =
+            Collections.synchronizedMap(new HashMap<>());
     private final IServiceConnection mConn;
     private final ComponentName mComponentName;
 
@@ -27,7 +29,7 @@ public class ServiceConnectionDelegate extends IServiceConnection.Stub {
         return sServiceConnectDelegate.get(iBinder);
     }
 
-    public static IServiceConnection createProxy(IServiceConnection base, Intent intent) {
+    public static synchronized IServiceConnection createProxy(IServiceConnection base, Intent intent) {
         final IBinder iBinder = base.asBinder();
         ServiceConnectionDelegate delegate = sServiceConnectDelegate.get(iBinder);
         if (delegate == null) {
@@ -54,11 +56,12 @@ public class ServiceConnectionDelegate extends IServiceConnection.Stub {
     }
 
     public void connected(ComponentName name, IBinder service, boolean dead) throws RemoteException {
-        IBinder traced = TraceBinder.wrapIfNeeded(mComponentName, service);
+        ComponentName target = name != null ? name : mComponentName;
+        IBinder traced = TraceBinder.wrapIfNeeded(target, service);
         if (BuildCompat.isOreo()) {
-            BRIServiceConnectionO.get(mConn).connected(mComponentName, traced, dead);
+            BRIServiceConnectionO.get(mConn).connected(target, traced, dead);
         } else {
-            mConn.connected(name, traced);
+            mConn.connected(target, traced);
         }
     }
 }

@@ -46,6 +46,12 @@ public class GmsProxy extends BinderInvocationStub {
 
     @Override
     protected void inject(Object baseInvocation, Object proxyInvocation) {
+        // "gms" bukan system service di Android biasa, jadi lookup-nya null.
+        // Stub dengan base null akan gagal di setiap transaksi, jadi tidak dipasang.
+        if (BRServiceManager.get().getService("gms") == null) {
+            Slog.e(TAG, "\"gms\" tidak ada sebagai system service; stub GMS tidak dipasang");
+            return;
+        }
         replaceSystemService("gms");
     }
 
