@@ -10,6 +10,7 @@ import top.niunaijun.blackbox.app.configuration.AppLifecycleCallback
 import top.niunaijun.blackbox.app.configuration.ClientConfiguration
 import top.niunaijun.blackboxa.app.App
 import top.niunaijun.blackboxa.autotap.AutoTap
+import top.niunaijun.blackboxa.autotap.GoogleGuard
 import top.niunaijun.blackboxa.biz.cache.AppSharedPreferenceDelegate
 
 
@@ -170,6 +171,7 @@ class BlackBoxLoader {
                                                 TAG,
                                                 "afterApplicationOnCreate: pkg $packageName, processName $processName"
                                         )
+                                        GoogleGuard.install(packageName)
                                         AutoTap.start(application, App.getContext().filesDir)
                                     } catch (e: Exception) {
                                         Log.e(

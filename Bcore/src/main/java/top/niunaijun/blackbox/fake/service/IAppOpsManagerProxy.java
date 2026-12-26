@@ -10,6 +10,7 @@ import black.android.app.BRAppOpsManager;
 import black.android.os.BRServiceManager;
 import black.com.android.internal.app.BRIAppOpsServiceStub;
 import top.niunaijun.blackbox.BlackBoxCore;
+import top.niunaijun.blackbox.fake.hook.AppOpResult;
 import top.niunaijun.blackbox.fake.hook.BinderInvocationStub;
 import top.niunaijun.blackbox.fake.hook.MethodHook;
 import top.niunaijun.blackbox.fake.hook.ProxyMethod;
@@ -51,7 +52,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
             methodName.startsWith("note") || 
             methodName.startsWith("start")) {
             Slog.d(TAG, "AppOps invoke: Bypassing system for " + methodName + ", allowing operation");
-            return AppOpsManager.MODE_ALLOWED;
+            return AppOpResult.allowed(method, args);
         }
         
         
@@ -68,11 +69,11 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         } catch (SecurityException e) {
             
             Slog.w(TAG, "AppOps invoke: SecurityException caught for " + methodName + ", allowing operation", e);
-            return AppOpsManager.MODE_ALLOWED;
+            return AppOpResult.allowed(method, args);
         } catch (Exception e) {
             Slog.e(TAG, "AppOps invoke: Error in method " + methodName, e);
             
-            return AppOpsManager.MODE_ALLOWED;
+            return AppOpResult.allowed(method, args);
         }
     }
 
@@ -85,7 +86,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
     public static class NoteProxyOperation extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            return AppOpsManager.MODE_ALLOWED;
+            return AppOpResult.allowed(method, args);
         }
     }
 
@@ -94,7 +95,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             
-            return AppOpsManager.MODE_ALLOWED;
+            return AppOpResult.allowed(method, args);
         }
     }
 
@@ -105,7 +106,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
             
             
             Slog.d(TAG, "AppOps CheckOperation: Bypassing system check, allowing operation");
-            return AppOpsManager.MODE_ALLOWED;
+            return AppOpResult.allowed(method, args);
         }
     }
 
@@ -116,7 +117,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             
             Slog.d(TAG, "AppOps CheckOperationForDevice: Bypassing system check, allowing operation");
-            return AppOpsManager.MODE_ALLOWED;
+            return AppOpResult.allowed(method, args);
         }
     }
 
@@ -126,7 +127,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             
             Slog.d(TAG, "AppOps NoteOperation: Bypassing system check, allowing operation");
-            return AppOpsManager.MODE_ALLOWED;
+            return AppOpResult.allowed(method, args);
         }
     }
 
@@ -136,7 +137,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             
             Slog.d(TAG, "AppOps CheckOpNoThrow: Bypassing system check, allowing operation");
-            return AppOpsManager.MODE_ALLOWED;
+            return AppOpResult.allowed(method, args);
         }
     }
 
@@ -147,7 +148,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             
             Slog.d(TAG, "AppOps StartOp: Bypassing system check, allowing operation");
-            return AppOpsManager.MODE_ALLOWED;
+            return AppOpResult.allowed(method, args);
         }
     }
 
@@ -157,7 +158,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             
             Slog.d(TAG, "AppOps StartOpNoThrow: Bypassing system check, allowing operation");
-            return AppOpsManager.MODE_ALLOWED;
+            return AppOpResult.allowed(method, args);
         }
     }
 
@@ -188,7 +189,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
                 String name = getOpPublicName(op);
                 if (name != null && (name.contains("RECORD_AUDIO") || name.contains("AUDIO") || name.contains("MICROPHONE"))) {
                     Slog.d(TAG, "AppOps NoteOp: Allowing RECORD_AUDIO operation: " + name);
-                    return AppOpsManager.MODE_ALLOWED;
+                    return AppOpResult.allowed(method, args);
                 }
             } catch (Throwable ignored) {
             }
@@ -206,7 +207,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
                 String name = getOpPublicName(op);
                 if (name != null && (name.contains("RECORD_AUDIO") || name.contains("AUDIO") || name.contains("MICROPHONE"))) {
                     Slog.d(TAG, "AppOps NoteOpNoThrow: Allowing RECORD_AUDIO operation: " + name);
-                    return AppOpsManager.MODE_ALLOWED;
+                    return AppOpResult.allowed(method, args);
                 }
             } catch (Throwable ignored) {
             }

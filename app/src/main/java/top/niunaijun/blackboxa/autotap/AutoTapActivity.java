@@ -34,9 +34,9 @@ public class AutoTapActivity extends Activity {
     private static final java.util.regex.Pattern NOISE = java.util.regex.Pattern.compile(
             "Finsky|PlayCommon|DeviceDoctorHandler|ashmem|setHiddenApiExemptions"
                     + "|\\bat (bvrm|bvxq|scq|java\\.lang\\.Thread|java\\.util\\.concurrent|android\\.os\\.(Looper|Handler)|com\\.android\\.internal\\.os)");
-    private static final java.util.regex.Pattern INTERESTING = java.util.regex.Pattern.compile(
-            "GmsCore|GooglePlay|GoogleApi|AutoTap|Firebase|FirebaseMessaging|FIS|FCM|c2dm|Location|maxride|ILocationManagerProxy",
-            java.util.regex.Pattern.CASE_INSENSITIVE);
+    // Time, process number, addresses and counters: the parts that differ between repeats.
+    private static final java.util.regex.Pattern VARIABLE = java.util.regex.Pattern.compile(
+            "^\\d\\d-\\d\\d [\\d:.]+|@[0-9a-f]+|\\d+");
 
     private static final String[] NEEDED = {
             Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION,
@@ -129,6 +129,7 @@ public class AutoTapActivity extends Activity {
         toast("Mengambil log...");
         new Thread(new Runnable() { @Override public void run() {
             final java.util.ArrayDeque<String> lines = new java.util.ArrayDeque<>();
+            java.util.Set<String> seen = new java.util.HashSet<>();
             String problem = null;
             try {
                 Process p = new ProcessBuilder("logcat", "-d", "-v", "time", "-t", "6000", "*:W").redirectErrorStream(true).start();
@@ -136,7 +137,8 @@ public class AutoTapActivity extends Activity {
                 String line;
                 while ((line = r.readLine()) != null) {
                     if (NOISE.matcher(line).find()) continue;
-                    if (line.contains(" E/") || line.contains(" F/") || INTERESTING.matcher(line).find()) {
+                    String key = VARIABLE.matcher(line).replaceAll("#");
+                    if (seen.add(key)) {
                         lines.add(line.length() > 300 ? line.substring(0, 300) : line);
                         if (lines.size() > 400) lines.removeFirst();
                     }
