@@ -34,7 +34,7 @@ import java.util.Set;
  * is on screen.
  */
 public final class AutoTap {
-    private static final String TAG = "AutoTap";
+    static final String TAG = "AutoTap";
     private static final int MAX_NODES = 3000;
     private static final int MAX_RECORDED = 600;
     private static AutoTap instance;
@@ -58,6 +58,20 @@ public final class AutoTap {
     private int budget;
 
     private AutoTap(Application app, File hostFiles) { this.app = app; this.hostFiles = hostFiles; }
+
+    /** Before the app builds its network client. */
+    public static void prepare(String packageName, File hostFiles) {
+        try {
+            TapConfig c = TapConfig.load(hostFiles);
+            if (!c.record || !c.matchesPackage(packageName)) return;
+            NetWatch.install();
+            try (FileOutputStream out = new FileOutputStream(TapConfig.pidFile(hostFiles))) {
+                out.write(String.valueOf(android.os.Process.myPid()).getBytes(StandardCharsets.UTF_8));
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "prepare failed", t);
+        }
+    }
 
     public static synchronized void start(Application app, File hostFiles) {
         if (instance != null || app == null || hostFiles == null) return;
@@ -124,12 +138,29 @@ public final class AutoTap {
         }
     }
 
+    /** State of form fields and buttons, without what was typed. */
+    private void noteState(View v) {
+        if (!config.record || !(v instanceof TextView)) return;
+        TextView t = (TextView) v;
+        String s = null;
+        if (v instanceof android.widget.EditText) {
+            s = "[isian] " + (t.getText().length() == 0 ? "KOSONG, tulisan yang terlihat hanya contoh" : "terisi " + t.getText().length() + " huruf");
+        } else if (v.isClickable() && t.getText().length() > 0 && t.getText().length() < 40) {
+            s = "[tombol] " + t.getText() + ": " + (v.isEnabled() ? "aktif" : "NONAKTIF")
+                    + (v.hasOnClickListeners() ? "" : ", TANPA aksi") + (v.isPressed() ? ", sedang ditekan" : "");
+        }
+        if (s != null && states.add(s)) Log.i(TAG, s);
+    }
+
+    private final Set<String> states = new LinkedHashSet<>();
+
     private Hit scan(View root, View v) {
         if (budget-- <= 0 || v.getVisibility() != View.VISIBLE || v.getAlpha() < 0.05f) return null;
         Hit hit = null;
         CharSequence text = v instanceof TextView ? ((TextView) v).getText() : null;
         CharSequence desc = v.getContentDescription();
-        note(text); note(desc);
+        note(v instanceof android.widget.EditText ? null : text); note(desc);
+        noteState(v);
         if (v.isEnabled() && (TapConfig.matches(text, words) || TapConfig.matches(desc, words))) {
             Rect r = new Rect();
             if (v.getGlobalVisibleRect(r) && r.width() > 2 && r.height() > 2) {

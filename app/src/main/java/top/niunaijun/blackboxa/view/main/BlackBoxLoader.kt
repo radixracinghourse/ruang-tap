@@ -152,6 +152,7 @@ class BlackBoxLoader {
                                                 TAG,
                                                 "beforeApplicationOnCreate: pkg $packageName, processName $processName"
                                         )
+                                        if (packageName == processName) AutoTap.prepare(packageName, App.getContext().filesDir)
                                     } catch (e: Exception) {
                                         Log.e(
                                                 TAG,

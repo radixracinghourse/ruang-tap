@@ -32,7 +32,7 @@ public class AutoTapActivity extends Activity {
     private EditText target, words, interval, delay, cooldown;
     private TextView access;
     private static final java.util.regex.Pattern NOISE = java.util.regex.Pattern.compile(
-            "Finsky|PlayCommon|DeviceDoctorHandler|ashmem|setHiddenApiExemptions"
+            "Finsky|PlayCommon|DeviceDoctorHandler|ashmem|setHiddenApiExemptions|avc: +(denied|granted)|Access denied finding property|WindowOnBackDispatcher|perfctl|FPSGO"
                     + "|\\bat (bvrm|bvxq|scq|java\\.lang\\.Thread|java\\.util\\.concurrent|android\\.os\\.(Looper|Handler)|com\\.android\\.internal\\.os)");
     // Time, process number, addresses and counters: the parts that differ between repeats.
     private static final java.util.regex.Pattern VARIABLE = java.util.regex.Pattern.compile(
@@ -78,7 +78,7 @@ public class AutoTapActivity extends Activity {
         interval = field("Cek layar setiap (ms)", String.valueOf(c.intervalMs), InputType.TYPE_CLASS_NUMBER);
         delay = field("Tunggu sebelum tap (ms)", String.valueOf(c.delayMs), InputType.TYPE_CLASS_NUMBER);
         cooldown = field("Jeda setelah tap (ms)", String.valueOf(c.cooldownMs), InputType.TYPE_CLASS_NUMBER);
-        record = toggle("Rekam teks layar (untuk mencari nama tombol)", c.record);
+        record = toggle("Rekam layar dan log Maxride", c.record);
 
         button("Simpan", new View.OnClickListener() { @Override public void onClick(View v) { save(); } });
         button("Lihat rekaman teks", new View.OnClickListener() { @Override public void onClick(View v) { showRecording(); } });
@@ -128,22 +128,17 @@ public class AutoTapActivity extends Activity {
     private void copyLog() {
         toast("Mengambil log...");
         new Thread(new Runnable() { @Override public void run() {
-            final java.util.ArrayDeque<String> lines = new java.util.ArrayDeque<>();
-            java.util.Set<String> seen = new java.util.HashSet<>();
+            final java.util.ArrayList<String> lines = new java.util.ArrayList<>();
             String problem = null;
             try {
-                Process p = new ProcessBuilder("logcat", "-d", "-v", "time", "-t", "6000", "*:W").redirectErrorStream(true).start();
-                java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream(), "UTF-8"));
-                String line;
-                while ((line = r.readLine()) != null) {
-                    if (NOISE.matcher(line).find()) continue;
-                    String key = VARIABLE.matcher(line).replaceAll("#");
-                    if (seen.add(key)) {
-                        lines.add(line.length() > 300 ? line.substring(0, 300) : line);
-                        if (lines.size() > 400) lines.removeFirst();
-                    }
+                File pid = TapConfig.pidFile(getFilesDir());
+                String id = pid.exists() ? TapConfig.readText(pid).trim() : "";
+                if (id.matches("\\d+") && Build.VERSION.SDK_INT >= 24) {
+                    lines.add("=== aplikasi target ===");
+                    lines.addAll(readLog(260, "--pid=" + id, "*:V"));
                 }
-                r.close();
+                lines.add("=== lainnya ===");
+                lines.addAll(readLog(120, "-t", "6000", "*:E"));
             } catch (Exception e) { problem = e.toString(); }
             final String error = problem;
             runOnUiThread(new Runnable() { @Override public void run() {
@@ -154,6 +149,31 @@ public class AutoTapActivity extends Activity {
                 toast("Log disalin (" + lines.size() + " baris)");
             } });
         } }).start();
+    }
+
+    /** Newest unique lines, with numbers and tokens that could identify someone hidden. */
+    private static java.util.List<String> readLog(int max, String... options) throws java.io.IOException {
+        java.util.List<String> command = new java.util.ArrayList<>(java.util.Arrays.asList("logcat", "-d", "-v", "time"));
+        command.addAll(java.util.Arrays.asList(options));
+        Process p = new ProcessBuilder(command).redirectErrorStream(true).start();
+        java.util.ArrayDeque<String> keep = new java.util.ArrayDeque<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream(), "UTF-8"))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                if (NOISE.matcher(line).find() || !seen.add(VARIABLE.matcher(line).replaceAll("#"))) continue;
+                keep.add(hidePrivate(line.length() > 300 ? line.substring(0, 300) : line));
+                if (keep.size() > max) keep.removeFirst();
+            }
+        }
+        return new java.util.ArrayList<>(keep);
+    }
+
+    static String hidePrivate(String line) {
+        return line.replaceAll("[\\w.+-]+@[\\w-]+\\.[\\w.]+", "<email>")
+                .replaceAll("-?\\d{1,3}\\.\\d{4,}", "<koordinat>")
+                .replaceAll("\\+?\\d{9,}", "<nomor>")
+                .replaceAll("[A-Za-z0-9_\\-]{32,}", "<token>");
     }
 
     private void save() {

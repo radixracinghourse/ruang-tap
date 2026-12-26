@@ -22,6 +22,7 @@ public final class TapConfig {
     public int cooldownMs = 3000;
 
     static File file(File hostFiles) { return new File(hostFiles, "autotap.json"); }
+    static File pidFile(File hostFiles) { return new File(hostFiles, "autotap_pid"); }
     static File recordFile(File hostFiles) { return new File(hostFiles, "autotap_layar.txt"); }
 
     static TapConfig load(File hostFiles) {
