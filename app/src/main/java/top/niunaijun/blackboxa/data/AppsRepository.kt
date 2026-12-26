@@ -426,7 +426,12 @@ class AppsRepository {
 
     fun launchApk(packageName: String, userId: Int, launchLiveData: MutableLiveData<Boolean>) {
         try {
-            val result = BlackBoxCore.get().launchApk(packageName, userId)
+            val core = BlackBoxCore.get()
+            if (core.isSupportGms && !core.isInstallGms(userId)) {
+                val gms = core.installGms(userId)
+                if (!gms.success) Log.e(TAG, "Google Play services: ${gms.msg}")
+            }
+            val result = core.launchApk(packageName, userId)
             launchLiveData.postValue(result)
         } catch (e: Exception) {
             Log.e(TAG, "Error launching APK: ${e.message}")

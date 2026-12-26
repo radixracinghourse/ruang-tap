@@ -53,6 +53,36 @@ public class AutoTapActivity extends Activity {
             File f = TapConfig.recordFile(getFilesDir());
             toast(!f.exists() || f.delete() ? "Rekaman dihapus" : "Gagal menghapus");
         } });
+        button("Salin log error", new View.OnClickListener() { @Override public void onClick(View v) { copyLog(); } });
+    }
+
+    private void copyLog() {
+        toast("Mengambil log...");
+        new Thread(new Runnable() { @Override public void run() {
+            final java.util.ArrayDeque<String> lines = new java.util.ArrayDeque<>();
+            String problem = null;
+            try {
+                Process p = new ProcessBuilder("logcat", "-d", "-v", "time", "-t", "6000", "*:W").redirectErrorStream(true).start();
+                java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream(), "UTF-8"));
+                String line;
+                while ((line = r.readLine()) != null) {
+                    if (line.contains(" E/") || line.contains(" F/") || line.contains("GmsCore")
+                            || line.contains("GooglePlayServices") || line.contains("AutoTap")) {
+                        lines.add(line.length() > 300 ? line.substring(0, 300) : line);
+                        if (lines.size() > 250) lines.removeFirst();
+                    }
+                }
+                r.close();
+            } catch (Exception e) { problem = e.toString(); }
+            final String error = problem;
+            runOnUiThread(new Runnable() { @Override public void run() {
+                if (error != null || lines.isEmpty()) { toast(error != null ? error : "Log kosong"); return; }
+                StringBuilder b = new StringBuilder();
+                for (String s : lines) b.append(s).append('\n');
+                ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("log", b.toString()));
+                toast("Log disalin (" + lines.size() + " baris)");
+            } });
+        } }).start();
     }
 
     private void save() {

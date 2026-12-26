@@ -3,10 +3,12 @@ package top.niunaijun.blackbox.core;
 import android.content.pm.PackageManager;
 
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.entity.pm.InstallResult;
+import top.niunaijun.blackbox.utils.Slog;
 
 
 public class GmsCore {
@@ -47,24 +49,15 @@ public class GmsCore {
         return GOOGLE_APP.contains(str) || GOOGLE_SERVICE.contains(str);
     }
 
-    private static InstallResult installPackages(Set<String> list, int userId) {
-        BlackBoxCore blackBoxCore = BlackBoxCore.get();
-        for (String packageName : list) {
-            if (blackBoxCore.isInstalled(packageName, userId)) {
-                continue;
-            }
-            try {
-                BlackBoxCore.getContext().getPackageManager().getApplicationInfo(packageName, 0);
-            } catch (PackageManager.NameNotFoundException e) {
-                
-                continue;
-            }
-            InstallResult installResult = blackBoxCore.installPackageAsUser(packageName, userId);
-            if (!installResult.success) {
-                return installResult;
-            }
+    private static InstallResult installOne(String packageName, int userId) {
+        BlackBoxCore core = BlackBoxCore.get();
+        if (core.isInstalled(packageName, userId)) return new InstallResult();
+        InstallResult result = core.installPackageAsUser(packageName, userId);
+        if (result.success && !core.isInstalled(packageName, userId)) {
+            result.installError(packageName, packageName + ": not installed after copying");
         }
-        return new InstallResult();
+        if (!result.success) Slog.e(TAG, "install failed: " + packageName + ": " + result.msg);
+        return result;
     }
 
     private static void uninstallPackages(Set<String> list, int userId) {
@@ -74,18 +67,28 @@ public class GmsCore {
         }
     }
 
+    /** Play services is required; the other Google packages are best effort. */
     public static InstallResult installGApps(int userId) {
-        Set<String> googleApps = new HashSet<>();
+        Set<String> optional = new LinkedHashSet<>();
+        optional.add(GSF_PKG);
+        optional.add(VENDING_PKG);
+        optional.addAll(GOOGLE_SERVICE);
+        optional.addAll(GOOGLE_APP);
+        optional.remove(GMS_PKG);
 
-        googleApps.addAll(GOOGLE_SERVICE);
-        googleApps.addAll(GOOGLE_APP);
-
-        InstallResult installResult = installPackages(googleApps, userId);
-        if (!installResult.success) {
-            uninstallGApps(userId);
-            return installResult;
+        InstallResult main = installOne(GMS_PKG, userId);
+        if (!main.success) return main;
+        for (String packageName : optional) {
+            try {
+                BlackBoxCore.getContext().getPackageManager().getApplicationInfo(packageName, 0);
+                installOne(packageName, userId);
+            } catch (PackageManager.NameNotFoundException ignored) {
+                // not on this phone
+            } catch (Throwable t) {
+                Slog.w(TAG, "skipped " + packageName + ": " + t);
+            }
         }
-        return installResult;
+        return main;
     }
 
     public static void uninstallGApps(int userId) {
