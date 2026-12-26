@@ -54,10 +54,11 @@ public class ServiceConnectionDelegate extends IServiceConnection.Stub {
     }
 
     public void connected(ComponentName name, IBinder service, boolean dead) throws RemoteException {
+        IBinder traced = TraceBinder.wrapIfNeeded(mComponentName, service);
         if (BuildCompat.isOreo()) {
-            BRIServiceConnectionO.get(mConn).connected(mComponentName, service, dead);
+            BRIServiceConnectionO.get(mConn).connected(mComponentName, traced, dead);
         } else {
-            mConn.connected(name, service);
+            mConn.connected(name, traced);
         }
     }
 }
